@@ -41,7 +41,11 @@ pub async fn handle_quote(bot: teloxide::Bot, msg: Message, state: BotState) -> 
         return Ok(());
     };
 
-    let text = replied_msg.text().or_else(|| replied_msg.caption());
+    let text = msg
+        .quote()
+        .map(|q| q.text.as_str())
+        .or(replied_msg.text())
+        .or(replied_msg.caption());
 
     let Some(text) = text else {
         bot.send_message(msg.chat.id, "⚠️ Can only save text messages or media captions (ᵕ—ᴗ—)")
