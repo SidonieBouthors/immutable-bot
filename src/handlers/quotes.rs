@@ -41,15 +41,20 @@ pub async fn handle_quote(bot: teloxide::Bot, msg: Message, state: BotState) -> 
         return Ok(());
     };
 
-    let text = msg
-        .quote()
-        .map(|q| q.text.as_str())
+    let excerpt_quote = msg.quote().map(|q| q.text.as_str());
+
+    let text = excerpt_quote
         .or(replied_msg.text())
         .or(replied_msg.caption());
 
+    let is_excerpt = excerpt_quote.is_some();
+
     let Some(text) = text else {
-        bot.send_message(msg.chat.id, "⚠️ Can only save text messages or media captions (ᵕ—ᴗ—)")
-            .await?;
+        bot.send_message(
+            msg.chat.id,
+            "⚠️ Can only save text messages or media captions (ᵕ—ᴗ—)",
+        )
+        .await?;
         return Ok(());
     };
 
@@ -92,13 +97,14 @@ pub async fn handle_quote(bot: teloxide::Bot, msg: Message, state: BotState) -> 
     };
 
     let result = sqlx::query(
-            "INSERT INTO quotes (chat_id, user_id, username, message_text, message_date) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO quotes (chat_id, user_id, username, message_text, message_date, is_excerpt) VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(chat_id)
         .bind(user_id)
         .bind(username.as_deref())
         .bind(text)
         .bind(original_date)
+        .bind(is_excerpt)
         .execute(&state.db)
         .await;
 

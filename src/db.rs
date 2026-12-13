@@ -53,12 +53,18 @@ pub async fn create_tables(db: &SqlitePool) -> Result<(), sqlx::Error> {
             user_id INTEGER NOT NULL,
             username TEXT,
             message_text TEXT NOT NULL,
-            message_date DATETIME DEFAULT CURRENT_TIMESTAMP
+            message_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+            is_excerpt BOOLEAN NOT NULL DEFAULT 0
         )
         "#,
     )
     .execute(db)
     .await?;
+
+    // Migration
+    let _ = sqlx::query("ALTER TABLE quotes ADD COLUMN is_excerpt BOOLEAN NOT NULL DEFAULT 0")
+        .execute(db)
+        .await;
 
     // Banned words
     sqlx::query(
